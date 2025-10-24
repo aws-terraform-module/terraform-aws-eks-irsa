@@ -18,10 +18,9 @@ variable "business_divsion" {
   default = "argo-workflow-nim"
 }
 
-variable "aws_iam_openid_connect_provider_arn" {
-  description = "The ARN assigned by AWS for this provider/data.terraform_remote_state.eks.outputs.aws_iam_openid_connect_provider_arn"
+variable "cluster_id" {
+  description = "Full name of the target EKS cluster"
   type = string
-  default = ""
 }
 
 
