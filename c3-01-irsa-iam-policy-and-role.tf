@@ -1,6 +1,6 @@
 # output "aws_iam_openid_connect_provider_arn" {
 #   description = "aws_iam_openid_connect_provider_arn"
-#   value = "arn:aws:iam::${element(split(":", "${data.aws_eks_cluster.k8s.arn}"), 4)}:oidc-provider/${element(split("//", "${data.aws_eks_cluster.k8s.identity[0].oidc[0].issuer}"), 1)}"
+#   value = local.aws_iam_openid_connect_provider_arn
 # }
 
 # Resource: IAM Policy for Cluster Autoscaler
@@ -14,8 +14,9 @@ resource "aws_iam_policy" "irsa_iam_policy" {
   policy = var.json_policy
 }
 
-#data.terraform_remote_state.eks.outputs.aws_iam_openid_connect_provider_arn
-#data.terraform_remote_state.eks.outputs.aws_iam_openid_connect_provider_extract_from_arn
+data "aws_eks_cluster" "eks_k8s" {
+  name = var.cluster_id
+}
 
 # Resource: Create IAM Role and associate the EBS IAM Policy to it
 resource "aws_iam_role" "irsa_iam_role" {
@@ -30,7 +31,7 @@ resource "aws_iam_role" "irsa_iam_role" {
         Effect = "Allow"
         Sid    = ""
         Principal = {
-          Federated = "${var.aws_iam_openid_connect_provider_arn}"
+          Federated = local.aws_iam_openid_connect_provider_arn
         }
         Condition = {
           StringLike = {            
@@ -56,4 +57,9 @@ resource "aws_iam_role_policy_attachment" "irsa_iam_role_policy_attach" {
 output "irsa_iam_role_arn" {
   description = "IRSA Demo IAM Role ARN. You need add this values to serviceAccount.annotations with key `eks.amazonaws.com/role-arn`"
   value = aws_iam_role.irsa_iam_role.arn
+}
+
+output "aws_iam_openid_connect_provider_arn" {
+  description = "Computed OIDC provider ARN for the target EKS cluster"
+  value       = local.aws_iam_openid_connect_provider_arn
 }

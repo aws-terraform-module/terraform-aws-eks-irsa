@@ -16,31 +16,26 @@ Then you must define what `json_policy` is needed for your application to integr
 variable "aws_region" {
   description = "Please enter the region used to deploy this infrastructure"
   type        = string
-  default = "us-west-2"  
+  default     = "us-west-2"
 }
 
 variable "cluster_id" {
   description = "Enter full name of EKS Cluster"
   type        = string
-  default = "<Full Name EKS Cluster>" 
 }
-
-#Load informations of your EKS cluster
-data "aws_eks_cluster" "eks_k8s" {
-  name = var.cluster_id
-}
-
 
 module "eks-irsa" {
   source  = "aws-terraform-module/eks-irsa/aws"
   version = "1.1.0"
 
-
-  aws_region = var.aws_region
-  environment = "dev"
+  aws_region       = var.aws_region
+  environment      = "dev"
   business_divsion = "irsa-zeus-rotations"
 
-  k8s_namespace = "kube-system"
+  # New: provide only the cluster name; module computes OIDC provider ARN
+  cluster_id = var.cluster_id
+
+  k8s_namespace       = "kube-system"
   k8s_service_account = "zeus-rotations"
   json_policy = <<EOT
 {
@@ -58,13 +53,16 @@ module "eks-irsa" {
   ]
 }
 EOT
-
-  aws_iam_openid_connect_provider_arn = "arn:aws:iam::${element(split(":", "${data.aws_eks_cluster.eks_k8s.arn}"), 4)}:oidc-provider/${element(split("//", "${data.aws_eks_cluster.eks_k8s.identity[0].oidc[0].issuer}"), 1)}"
 }
 
 output "irsa_iam_role_arn" {
-  description = "aws_iam_openid_connect_provider_arn"
-  value = module.eks-irsa.irsa_iam_role_arn
+  description = "IRSA role ARN"
+  value       = module.eks-irsa.irsa_iam_role_arn
+}
+
+output "aws_iam_openid_connect_provider_arn" {
+  description = "Computed OIDC provider ARN"
+  value       = module.eks-irsa.aws_iam_openid_connect_provider_arn
 }
 ```
 
